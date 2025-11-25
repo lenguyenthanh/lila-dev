@@ -70,22 +70,6 @@ services:
       - ws
       - stockfish-play
 
-  # influx:
-  #   image: influxdb:2.7-alpine
-  #   restart: unless-stopped
-  #   container_name: lila_influx
-  #   networks:
-  #     lila-network:
-  #       aliases:
-  #         - influx.localhost
-  #       ipv4_address: 172.22.0.6
-  #   ports:
-  #     - 8086:8086
-  #   volumes:
-  #     - data-influx:/var/lib/influxdb2
-  #   profiles:
-  #     - monitor
-
   prometheus:
     image: prom/prometheus:v2.55.1
     container_name: lila_prometheus
