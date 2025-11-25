@@ -25,6 +25,7 @@ services:
       - ws
       - stockfish-play
       - lila-search
+      - search
     volumes:
       # use `docker exec -it lila_mongo bash` to get a shell inside mongo
       # container. Directory containing this docker-compose.yml will be mounted
@@ -51,6 +52,7 @@ services:
       - ws
       - stockfish-play
       - lila-search
+      - search
 
   redis:
     image: redis:6-alpine
@@ -68,34 +70,60 @@ services:
       - ws
       - stockfish-play
 
-  influx:
-    image: influxdb:2.7-alpine
-    restart: unless-stopped
-    container_name: lila_influx
-    networks:
-      lila-network:
-        aliases:
-          - influx.localhost
-        ipv4_address: 172.22.0.6
-    ports:
-      - 8086:8086
-    volumes:
-      - data-influx:/var/lib/influxdb2
-    profiles:
-      - monitor
+  # influx:
+  #   image: influxdb:2.7-alpine
+  #   restart: unless-stopped
+  #   container_name: lila_influx
+  #   networks:
+  #     lila-network:
+  #       aliases:
+  #         - influx.localhost
+  #       ipv4_address: 172.22.0.6
+  #   ports:
+  #     - 8086:8086
+  #   volumes:
+  #     - data-influx:/var/lib/influxdb2
+  #   profiles:
+  #     - monitor
 
   prometheus:
-    image: prom:/prometheus:v2.55.1
+    image: prom/prometheus:v2.55.1
+    container_name: lila_prometheus
     volumes:
      - ./conf/prometheus.yml:/etc/prometheus/prometheus.yml
      - prometheus_data:/prometheus
     command: --config.file=/etc/prometheus/prometheus.yml
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     networks:
       lila-network:
         aliases:
           - prometheus.localhost
+        ipv4_address: 172.22.0.16
     ports:
      - 9090:9090
+    profiles:
+      - monitor
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: lila_grafana
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./conf/grafana-datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+    networks:
+      lila-network:
+        aliases:
+          - grafana.localhost
+        ipv4_address: 172.22.0.17
+    ports:
+      - 3000:3000
+    depends_on:
+      - prometheus
     profiles:
       - monitor
 
@@ -345,6 +373,7 @@ volumes:
   data-elasticsearch:
   conf:
   prometheus_data: {}
+  grafana_data: {}
   logs:
 
 networks:
