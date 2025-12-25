@@ -112,7 +112,7 @@ services:
       - monitor
 
   elasticsearch:
-    image: elasticsearch:7.10.1
+    image: elastic/elasticsearch:7.10.2
     container_name: lila_elastic_search
     networks:
       lila-network:
@@ -125,8 +125,16 @@ services:
       - http.cors.allow-origin=/.*/
       - http.cors.enabled=true
       - xpack.security.enabled=false
+      - path.repo=/snapshots          # allow /snapshots as snapshot repo
+      - bootstrap.system_call_filter=false
+      - discovery.type=single-node
+      - ES_JAVA_OPTS=-Xms8g -Xmx8g
+    mem_limit: 20g
+    cpus: 4.0
     volumes:
       - data-elasticsearch:/usr/share/elasticsearch/data
+      - /Users/tle/git/lichess/docker/study2:/snapshots
+      - /Users/tle/git/lichess/docker/synonyms:/usr/share/elasticsearch/config/synonyms
     ports:
       - 9200:9200
     profiles:
