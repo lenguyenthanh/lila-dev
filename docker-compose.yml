@@ -113,28 +113,28 @@ services:
 
   elasticsearch:
     image: elastic/elasticsearch:7.10.2
+    platform: linux/amd64
     container_name: lila_elastic_search
     networks:
       lila-network:
         aliases:
           - elasticsearch.localhost
         ipv4_address: 172.22.0.7
-    restart: unless-stopped
+    # restart: unless-stopped
     environment:
       - discovery.type=single-node
       - http.cors.allow-origin=/.*/
       - http.cors.enabled=true
       - xpack.security.enabled=false
-      - path.repo=/snapshots          # allow /snapshots as snapshot repo
+      # - path.repo=/snapshots          # allow /snapshots as snapshot repo
       - bootstrap.system_call_filter=false
-      - discovery.type=single-node
-      - ES_JAVA_OPTS=-Xms8g -Xmx8g
-    mem_limit: 20g
-    cpus: 4.0
+      - ES_JAVA_OPTS=-Xms2g -Xmx2g
+    # mem_limit: 4g
+    # cpus: 4.0
     volumes:
       - data-elasticsearch:/usr/share/elasticsearch/data
-      - /Users/tle/git/lichess/docker/study2:/snapshots
       - /Users/tle/git/lichess/docker/synonyms:/usr/share/elasticsearch/config/synonyms
+      # - /Users/tle/git/lichess/docker/study2:/snapshots
     ports:
       - 9200:9200
     profiles:
@@ -359,10 +359,72 @@ services:
       - mongo
       - elasticsearch
 
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.11-alpine
+    container_name: lila_clickhouse
+    restart: unless-stopped
+    environment:
+      # Default user (no password for development)
+      - CLICKHOUSE_USER=lichess
+      - CLICKHOUSE_PASSWORD=lichess
+      - CLICKHOUSE_DB=lichess
+      # Memory settings (adjust based on your system)
+      - CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT=1
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+    volumes:
+      # Data persistence
+      - data-clickhouse:/var/lib/clickhouse
+      # Config overrides (create if needed)
+      - ./conf/clickhouse:/etc/clickhouse-server/config.d:ro
+      # Backups directory
+      - ./clickhouse-backups:/backups
+      # Mount docker directory for imports
+      - .:/host:ro
+    networks:
+      lila-network:
+        aliases:
+          - clickhouse.localhost
+        ipv4_address: 172.22.0.18
+    ports:
+      # HTTP interface (for queries and UI)
+      - 8123:8123
+      # Native protocol (for clients like Doobie)
+      - 9000:9000
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8123/ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    profiles:
+      - all
+      - clickhouse
+
+  clickhouse-ui:
+    image: spoonest/clickhouse-tabix-web-client:stable
+    container_name: lila_clickhouse_ui
+    restart: unless-stopped
+    networks:
+      lila-network:
+        aliases:
+          - clickhouse-ui.localhost
+        ipv4_address: 172.22.0.19
+    ports:
+      - 8093:80
+    profiles:
+      - all
+      - clickhouse
+    depends_on:
+      - clickhouse
+
 volumes:
   data-mongo:
   data-influx:
   data-elasticsearch:
+  data-clickhouse:
   conf:
   prometheus_data: {}
   grafana_data: {}

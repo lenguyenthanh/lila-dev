@@ -1,0 +1,64 @@
+<?xml version="1.0"?>
+<clickhouse>
+    <!--
+        Custom ClickHouse configuration for lila-search development
+        This file is mounted at /etc/clickhouse-server/config.d/custom-config.xml
+    -->
+
+    <!-- Listen on all interfaces (for Docker networking) -->
+    <listen_host>0.0.0.0</listen_host>
+
+    <!-- Logging configuration -->
+    <logger>
+        <level>information</level>
+        <log>/var/log/clickhouse-server/clickhouse-server.log</log>
+        <errorlog>/var/log/clickhouse-server/clickhouse-server.err.log</errorlog>
+        <size>1000M</size>
+        <count>3</count>
+    </logger>
+
+    <!-- Memory limits (adjust based on available RAM) -->
+    <max_server_memory_usage_to_ram_ratio>0.8</max_server_memory_usage_to_ram_ratio>
+    <max_concurrent_queries>100</max_concurrent_queries>
+
+    <!-- Performance settings for development -->
+    <mark_cache_size>5368709120</mark_cache_size>
+    <background_pool_size>16</background_pool_size>
+    <background_merges_mutations_concurrency_ratio>2</background_merges_mutations_concurrency_ratio>
+
+    <!-- Enable query log for debugging -->
+    <query_log>
+        <database>system</database>
+        <table>query_log</table>
+        <partition_by>toYYYYMM(event_date)</partition_by>
+        <flush_interval_milliseconds>7500</flush_interval_milliseconds>
+    </query_log>
+
+    <!-- HTTP interface settings -->
+    <http_server_default_response><![CDATA[
+        <html>
+            <head><title>ClickHouse Server (lila-search)</title></head>
+            <body>
+                <h1>ClickHouse Server</h1>
+                <p>Running for lila-search development</p>
+                <p>HTTP interface: <a href="http://localhost:8123">localhost:8123</a></p>
+                <p>Native protocol: localhost:9000</p>
+            </body>
+        </html>
+    ]]></http_server_default_response>
+
+    <!-- Compression settings -->
+    <compression>
+        <case>
+            <min_part_size>10485760</min_part_size>
+            <min_part_size_ratio>0.01</min_part_size_ratio>
+            <method>lz4</method>
+        </case>
+    </compression>
+
+    <!-- Backup configuration -->
+    <backups>
+        <allowed_path>/backups</allowed_path>
+    </backups>
+
+</clickhouse>
